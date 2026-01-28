@@ -20,18 +20,14 @@ namespace Injector
             }
 
             int pid = procs[0].Id;
-            string dllPath = Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
-                "VersionHookDll.dll");
 
             try
             {
-                RemoteHooking.Inject(
+                // 关键修改：使用泛型重载，直接指定钩子类类型，无需DLL路径
+                RemoteHooking.Inject<VersionHookDll.VersionHook>(
                     pid,
                     InjectionOptions.Default,
-                    dllPath,
-                    dllPath,
-                    null);
+                    null); // 无需传递DLL路径，泛型会自动处理
 
                 Console.WriteLine("注入成功，版本已伪造");
             }

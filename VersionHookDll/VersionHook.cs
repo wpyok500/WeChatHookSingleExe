@@ -1,4 +1,8 @@
-﻿using EasyHook;
+﻿// 项目类型：类库
+// 目标框架：.NET Framework 4.6+
+// 平台：x86
+
+using EasyHook;
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -10,54 +14,59 @@ namespace VersionHookDll
     {
         public const string FakeVersion = "4.2.0.0";
 
-        private static IntPtr _fakeStringPtr = IntPtr.Zero;
-        private static uint _fakeStringLen = 0;
-        private static IntPtr _fakeFixedInfoPtr = IntPtr.Zero;
+        private static IntPtr _fakeStringPtr;
+        private static IntPtr _fakeFixedInfoPtr;
+        private static uint _fakeStringLen;
 
-        private LocalHook _hookVerQuery;
-        private LocalHook _hookGetInfo;
-        private LocalHook _hookGetSize;
+        private LocalHook _verQueryHook;
+        private LocalHook _getInfoHook;
+        private LocalHook _getSizeHook;
+        public VersionHook()
+        {
+        }
 
-        public VersionHook(RemoteHooking.IContext InContext,String InChannelName) { }
+        public VersionHook(RemoteHooking.IContext context, string channel)
+        {
+        }
 
-        public void Run(RemoteHooking.IContext InContext,String InChannelName)
+        public void Run(RemoteHooking.IContext context, string channel)
         {
             InstallHooks();
             RemoteHooking.WakeUpProcess();
             Thread.Sleep(Timeout.Infinite);
         }
 
-        #region WinAPI
+        void InstallHooks()
+        {
+            _verQueryHook = LocalHook.Create(
+                LocalHook.GetProcAddress("version.dll", "VerQueryValueW"),
+                new VerQueryValueDelegate(Hook_VerQueryValueW),
+                this);
+
+            _getInfoHook = LocalHook.Create(
+                LocalHook.GetProcAddress("version.dll", "GetFileVersionInfoW"),
+                new GetFileVersionInfoDelegate(Hook_GetFileVersionInfoW),
+                this);
+
+            _getSizeHook = LocalHook.Create(
+                LocalHook.GetProcAddress("version.dll", "GetFileVersionInfoSizeW"),
+                new GetFileVersionInfoSizeDelegate(Hook_GetFileVersionInfoSizeW),
+                this);
+
+            _verQueryHook.ThreadACL.SetExclusiveACL(new int[] { 0 });
+            _getInfoHook.ThreadACL.SetExclusiveACL(new int[] { 0 });
+            _getSizeHook.ThreadACL.SetExclusiveACL(new int[] { 0 });
+        }
+
+        #region WinAPI & Delegates
 
         [DllImport("version.dll", CharSet = CharSet.Unicode)]
         static extern bool VerQueryValueW(
-            IntPtr pBlock,
-            string lpSubBlock,
-            out IntPtr lplpBuffer,
-            out uint puLen);
-
-        [DllImport("version.dll", CharSet = CharSet.Unicode)]
-        static extern bool GetFileVersionInfoW(
-            string lptstrFilename,
-            uint dwHandle,
-            uint dwLen,
-            IntPtr lpData);
-
-        [DllImport("version.dll", CharSet = CharSet.Unicode)]
-        static extern uint GetFileVersionInfoSizeW(
-            string lptstrFilename,
-            out uint lpdwHandle);
-
-        #endregion
-
-        #region Delegates
+            IntPtr block, string subBlock, out IntPtr buffer, out uint len);
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall, CharSet = CharSet.Unicode)]
         delegate bool VerQueryValueDelegate(
-            IntPtr pBlock,
-            string lpSubBlock,
-            out IntPtr lplpBuffer,
-            out uint puLen);
+            IntPtr block, string subBlock, out IntPtr buffer, out uint len);
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall, CharSet = CharSet.Unicode)]
         delegate bool GetFileVersionInfoDelegate(
@@ -69,26 +78,6 @@ namespace VersionHookDll
 
         #endregion
 
-        private void InstallHooks()
-        {
-            _hookVerQuery = LocalHook.Create(
-                LocalHook.GetProcAddress("version.dll", "VerQueryValueW"),
-                new VerQueryValueDelegate(Hook_VerQueryValueW),
-                this);
-
-            _hookGetInfo = LocalHook.Create(
-                LocalHook.GetProcAddress("version.dll", "GetFileVersionInfoW"),
-                new GetFileVersionInfoDelegate(Hook_GetFileVersionInfoW),
-                this);
-
-            _hookGetSize = LocalHook.Create(
-                LocalHook.GetProcAddress("version.dll", "GetFileVersionInfoSizeW"),
-                new GetFileVersionInfoSizeDelegate(Hook_GetFileVersionInfoSizeW),
-                this);
-        }
-
-        #region Hook Implementations
-
         uint Hook_GetFileVersionInfoSizeW(string file, out uint handle)
         {
             handle = 0;
@@ -97,58 +86,44 @@ namespace VersionHookDll
 
         bool Hook_GetFileVersionInfoW(string file, uint handle, uint len, IntPtr data)
         {
-            if (data != IntPtr.Zero && len >= 4)
-            {
-                Marshal.WriteInt32(data, unchecked((int)0xFEEF04BD)); // VS_VERSION_INFO
-            }
+            if (data != IntPtr.Zero)
+                Marshal.WriteInt32(data, unchecked((int)0xFEEF04BD));
             return true;
         }
 
-
         bool Hook_VerQueryValueW(
-            IntPtr pBlock,
-            string lpSubBlock,
-            out IntPtr lplpBuffer,
-            out uint puLen)
+            IntPtr block, string subBlock, out IntPtr buffer, out uint len)
         {
-            lplpBuffer = IntPtr.Zero;
-            puLen = 0;
+            buffer = IntPtr.Zero;
+            len = 0;
 
-            // StringFileInfo（语言无关）
-            if (lpSubBlock.Contains("FileVersion") ||
-                lpSubBlock.Contains("ProductVersion"))
+            if (subBlock.Contains("FileVersion") || subBlock.Contains("ProductVersion"))
             {
                 EnsureFakeString();
-                lplpBuffer = _fakeStringPtr;
-                puLen = _fakeStringLen;
+                buffer = _fakeStringPtr;
+                len = _fakeStringLen;
                 return true;
             }
 
-            // VS_FIXEDFILEINFO
-            if (lpSubBlock == @"\")
+            if (subBlock == @"\")
             {
                 EnsureFixedInfo();
-                lplpBuffer = _fakeFixedInfoPtr;
-                puLen = (uint)Marshal.SizeOf(typeof(VS_FIXEDFILEINFO));
+                buffer = _fakeFixedInfoPtr;
+                len = (uint)Marshal.SizeOf(typeof(VS_FIXEDFILEINFO));
                 return true;
             }
 
-            return VerQueryValueW(pBlock, lpSubBlock, out lplpBuffer, out puLen);
+            return VerQueryValueW(block, subBlock, out buffer, out len);
         }
-
-        #endregion
-
-        #region Helpers
 
         static void EnsureFakeString()
         {
             if (_fakeStringPtr != IntPtr.Zero) return;
 
-            byte[] data = Encoding.Unicode.GetBytes(FakeVersion + "\0");
+            byte[] buf = Encoding.Unicode.GetBytes(FakeVersion + "\0");
             _fakeStringLen = (uint)(FakeVersion.Length + 1);
-
-            _fakeStringPtr = Marshal.AllocHGlobal(data.Length);
-            Marshal.Copy(data, 0, _fakeStringPtr, data.Length);
+            _fakeStringPtr = Marshal.AllocHGlobal(buf.Length);
+            Marshal.Copy(buf, 0, _fakeStringPtr, buf.Length);
         }
 
         static void EnsureFixedInfo()
@@ -163,7 +138,6 @@ namespace VersionHookDll
                 dwFileVersionLS = MakeLS(),
                 dwProductVersionMS = MakeMS(),
                 dwProductVersionLS = MakeLS(),
-                dwFileFlagsMask = 0x3F,
                 dwFileOS = 0x40004,
                 dwFileType = 1
             };
@@ -183,8 +157,6 @@ namespace VersionHookDll
             var v = FakeVersion.Split('.');
             return ((uint)ushort.Parse(v[2]) << 16) | ushort.Parse(v[3]);
         }
-
-        #endregion
     }
 
     [StructLayout(LayoutKind.Sequential)]
