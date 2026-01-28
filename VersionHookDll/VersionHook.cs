@@ -1,6 +1,6 @@
 ﻿// 项目类型：类库
 // 目标框架：.NET Framework 4.6+
-// 平台：x86
+// 平台：x64
 
 using EasyHook;
 using System;
@@ -25,12 +25,15 @@ namespace VersionHookDll
         {
         }
 
-        public VersionHook(RemoteHooking.IContext context, string channel)
+        public VersionHook(RemoteHooking.IContext context,string channelName)
         {
         }
-
-        public void Run(RemoteHooking.IContext context, string channel)
+        public void Run(RemoteHooking.IContext context, string channelName)
         {
+            System.IO.File.WriteAllText(
+                @"C:\temp\inject_ok.txt",
+                "Run Injected OK"
+            );
             InstallHooks();
             RemoteHooking.WakeUpProcess();
             Thread.Sleep(Timeout.Infinite);
@@ -81,6 +84,10 @@ namespace VersionHookDll
         uint Hook_GetFileVersionInfoSizeW(string file, out uint handle)
         {
             handle = 0;
+            System.IO.File.WriteAllText(
+                @"C:\temp\inject_ok.txt",
+                "Hook_GetFileVersionInfoSizeW Injected OK"
+            );
             return 4096;
         }
 
@@ -88,6 +95,10 @@ namespace VersionHookDll
         {
             if (data != IntPtr.Zero)
                 Marshal.WriteInt32(data, unchecked((int)0xFEEF04BD));
+            System.IO.File.WriteAllText(
+                @"C:\temp\inject_ok.txt",
+                "Hook_GetFileVersionInfoW Injected OK"
+            );
             return true;
         }
 
@@ -112,7 +123,10 @@ namespace VersionHookDll
                 len = (uint)Marshal.SizeOf(typeof(VS_FIXEDFILEINFO));
                 return true;
             }
-
+            System.IO.File.WriteAllText(
+                @"C:\temp\inject_ok.txt",
+                "Hook_VerQueryValueW Injected OK"
+            );
             return VerQueryValueW(block, subBlock, out buffer, out len);
         }
 
