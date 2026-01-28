@@ -5,6 +5,8 @@ VisualStudioVersion = 17.14.36915.13 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WeChatHookSingleExe", "WeChatHookSingleExe\WeChatHookSingleExe.csproj", "{123951CB-4CA2-4E86-8AE0-ECAA222A4C90}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VersionHookDll", "VersionHookDll\VersionHookDll.csproj", "{68AEF79B-C0F6-4E6A-A14C-E6ABBFAA3BF5}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,14 @@ Global
 		{123951CB-4CA2-4E86-8AE0-ECAA222A4C90}.Release|Any CPU.Build.0 = Release|Any CPU
 		{123951CB-4CA2-4E86-8AE0-ECAA222A4C90}.Release|x64.ActiveCfg = Release|x64
 		{123951CB-4CA2-4E86-8AE0-ECAA222A4C90}.Release|x64.Build.0 = Release|x64
+		{68AEF79B-C0F6-4E6A-A14C-E6ABBFAA3BF5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{68AEF79B-C0F6-4E6A-A14C-E6ABBFAA3BF5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{68AEF79B-C0F6-4E6A-A14C-E6ABBFAA3BF5}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{68AEF79B-C0F6-4E6A-A14C-E6ABBFAA3BF5}.Debug|x64.Build.0 = Debug|Any CPU
+		{68AEF79B-C0F6-4E6A-A14C-E6ABBFAA3BF5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{68AEF79B-C0F6-4E6A-A14C-E6ABBFAA3BF5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{68AEF79B-C0F6-4E6A-A14C-E6ABBFAA3BF5}.Release|x64.ActiveCfg = Release|Any CPU
+		{68AEF79B-C0F6-4E6A-A14C-E6ABBFAA3BF5}.Release|x64.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
